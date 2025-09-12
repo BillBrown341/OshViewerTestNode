@@ -1,0 +1,108 @@
+rootProject.name = 'osh-node'
+gradle.ext.oshCoreDir = "$rootDir/include/osh-core"
+gradle.ext.oshAddonsDir = "$rootDir/include/osh-addons"
+gradle.ext.bottsAddonsDir = "$rootDir/include/botts-addons"
+gradle.ext.noCodeAddonsDir = "$rootDir/include/osh-no-code"
+
+includeBuild gradle.oshCoreDir
+
+// IDE Debugging SensorHub Node
+FileTree subprojects = fileTree("$rootDir/tools").include('**/build.gradle')
+subprojects.files.each { File f ->
+    File projectFolder = f.parentFile
+    if (projectFolder != rootDir) {
+        String projectName = ':' + projectFolder.name
+        include projectName
+        project(projectName).projectDir = projectFolder
+    }
+}
+
+// All from botts-addons
+subprojects = fileTree("$gradle.bottsAddonsDir").include('**/build.gradle')
+subprojects.files.each { File f ->
+    File projectFolder = f.parentFile
+    if (projectFolder != rootDir) {
+        String projectName = ':' + projectFolder.name
+        include projectName
+        project(projectName).projectDir = projectFolder
+    }
+}
+
+// All from osh-no-code
+subprojects = fileTree("$gradle.noCodeAddonsDir").include('**/build.gradle')
+subprojects.files.each { File f ->
+    File projectFolder = f.parentFile
+    if (projectFolder != rootDir) {
+        String projectName = ':' + projectFolder.name
+        include projectName
+        project(projectName).projectDir = projectFolder
+    }
+}
+
+// OSH Addons by categories
+
+subprojects = fileTree("$gradle.oshAddonsDir/comm").include('**/build.gradle')
+subprojects.files.each { File f ->
+    File projectFolder = f.parentFile
+    if (projectFolder != rootDir) {
+        String projectName = ':' + projectFolder.name
+        include projectName
+        project(projectName).projectDir = projectFolder
+    }
+}
+
+subprojects = fileTree("$gradle.oshAddonsDir/persistence").include('**/build.gradle')
+subprojects.files.each { File f ->
+    File projectFolder = f.parentFile
+    if (projectFolder != rootDir) {
+        String projectName = ':' + projectFolder.name
+        include projectName
+        project(projectName).projectDir = projectFolder
+    }
+}
+
+subprojects = fileTree("$gradle.oshAddonsDir/processing").include('**/build.gradle')
+subprojects.files.each { File f ->
+    File projectFolder = f.parentFile
+    if (projectFolder != rootDir) {
+        String projectName = ':' + projectFolder.name
+        include projectName
+        project(projectName).projectDir = projectFolder
+    }
+}
+
+subprojects = fileTree("$gradle.oshAddonsDir/security").include('**/build.gradle')
+subprojects.files.each { File f ->
+    File projectFolder = f.parentFile
+    if (projectFolder != rootDir) {
+        String projectName = ':' + projectFolder.name
+        include projectName
+        project(projectName).projectDir = projectFolder
+    }
+}
+
+subprojects = fileTree("$gradle.oshAddonsDir/sensors").include('**/build.gradle')
+subprojects.files.each { File f ->
+    File projectFolder = f.parentFile
+    if (projectFolder != rootDir && !f.absolutePath.contains("ros") && !f.absolutePath.contains("sensorhub-driver-isa")
+            && !f.absolutePath.contains("sensorhub-driver-usgswater") && !f.absolutePath.contains("sensorhub-storage-ndbc")
+            && !f.absolutePath.contains("sensorhub-driver-trupulse")) {
+        if (projectFolder != rootDir) {
+            String projectName = ':' + projectFolder.name
+            include projectName
+            project(projectName).projectDir = projectFolder
+        }
+    }
+}
+
+subprojects = fileTree("$gradle.oshAddonsDir/services").include('**/build.gradle')
+subprojects.files.each { File f ->
+    File projectFolder = f.parentFile
+    if (projectFolder != rootDir && !f.absolutePath.contains("sensorhub-service-mfapi")) {
+        if (projectFolder != rootDir) {
+            String projectName = ':' + projectFolder.name
+            include projectName
+            project(projectName).projectDir = projectFolder
+        }
+    }
+}

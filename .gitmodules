@@ -1,0 +1,14 @@
+[submodule "include/osh-addons"]
+	path = include/osh-addons
+	url = https://github.com/opensensorhub/osh-addons.git
+	branch = master
+[submodule "include/botts-addons"]
+	path = include/botts-addons
+	url = https://github.com/botts-innovative-research/botts-addons
+	branch = main
+[submodule "include/osh-no-code"]
+	path = include/osh-no-code
+	url = https://github.com/botts-innovative-research/osh-no-code
+[submodule "include/osh-core"]
+	path = include/osh-core
+	url = https://github.com/opensensorhub/osh-core.git
