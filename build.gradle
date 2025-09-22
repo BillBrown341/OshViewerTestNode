@@ -151,8 +151,8 @@ tasks.register("bundlesDistZip", Zip) {
     group = 'osgiBundles'
     destinationDirectory = file(layout.buildDirectory.dir("distributions"))
     from layout.buildDirectory.dir("bundles").get().asFile
+    archiveFileName = "osgi-bundles-${project.version}.zip"
     include '*'
-    archiveName 'osgi-bundles-' + project.version + '.zip'
 }
 
 genOSGiIndex.dependsOn(harvestBundles)
