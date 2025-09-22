@@ -86,7 +86,8 @@ subprojects.files.each { File f ->
     File projectFolder = f.parentFile
     if (projectFolder != rootDir && !f.absolutePath.contains("ros") && !f.absolutePath.contains("sensorhub-driver-isa")
             && !f.absolutePath.contains("sensorhub-driver-usgswater") && !f.absolutePath.contains("sensorhub-storage-ndbc")
-            && !f.absolutePath.contains("sensorhub-driver-trupulse")) {
+            && !f.absolutePath.contains("sensorhub-driver-trupulse") && !f.absolutePath.contains("sensorhub-driver-bno085")
+            && !f.absolutePath.contains("sensorhub-driver-notecardGPS")) {
         if (projectFolder != rootDir) {
             String projectName = ':' + projectFolder.name
             include projectName
