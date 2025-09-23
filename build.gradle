@@ -43,42 +43,11 @@ dependencies {
     implementation 'org.sensorhub:sensorhub-utils-kryo:' + oshCoreVersion
     implementation 'org.sensorhub:sensorhub-webui-core:' + oshCoreVersion
 
-    // Add all subprojects as dependencies so that the are included in the build distributions artifacts
-    subprojects.forEach {subProj-> {
-        implementation project(subProj.name)
-    }}
+    // Add all subprojects as dependencies using the following syntax
+    // implementation project(':subproject-name")
 
-    // Override some versions to address vulnerabilities
-    project(':sensorhub-driver-onvif').dependencies {
+    implementation project(":sensorhub-service-discovery")
 
-        embeddedImpl 'org.apache.commons:commons-lang3:3.18.0'
-    }
-
-    project(':sensorhub-security-oauth').dependencies {
-
-        embeddedImpl 'commons-codec:commons-codec:1.15'
-    }
-
-    project(':sensorhub-service-mqtt-hivemq').dependencies {
-
-        embeddedImpl 'commons-io:commons-io:2.14.0'
-        embeddedImpl 'io.netty:netty-codec-http:4.1.121.Final'
-        embeddedImpl 'io.netty:netty-handler:4.1.121.Final'
-        embeddedImpl 'org.apache.commons:commons-lang3:3.18.0'
-        embeddedImpl 'org.apache.commons:commons-compress:1.26.0'
-        embeddedImpl 'org.bouncycastle:bcpkix-jdk18on:1.81'
-        embeddedImpl 'org.bouncycastle:bcprov-jdk18on:1.81'
-    }
-
-    project(':sensorhub-service-sensorthings').dependencies {
-
-        embeddedImpl 'org.apache.commons:commons-lang3:3.18.0'
-        embeddedImpl 'commons-codec:commons-codec:1.15'
-        embeddedImpl 'com.fasterxml.jackson.core:jackson-core:2.15.0'
-        embeddedImpl 'com.fasterxml.jackson.core:jackson-databind:2.13.4.2'
-        embeddedImpl 'org.eclipse.paho:org.eclipse.paho.client.mqttv3:1.2.5'
-        embeddedImpl 'com.google.guava:guava:32.0.1-jre'
-    }
 }
 
 // create one configuration for each distribution

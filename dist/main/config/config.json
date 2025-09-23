@@ -209,7 +209,7 @@
     "dbConfig": {
       "objClass": "org.sensorhub.impl.datastore.h2.MVObsSystemDatabaseConfig",
       "indexObsLocation": false,
-      "storagePath": "./data/consys.db",
+      "storagePath": "consys.db",
       "memoryCacheSize": 5120,
       "autoCommitBufferSize": 1024,
       "autoCommitPeriod": 10,
@@ -239,8 +239,8 @@
       "enableAccessControl": false,
       "requireAuth": true
     },
-    "rulesFilePath": "./include/botts-addons/services/sensorhub-service-discovery/rules/rules.txt",
-    "visRulesFilePath": "./include/botts-addons/services/sensorhub-service-discovery/rules/visrules-update.json",
+    "rulesFilePath": "./config/rules/rules.txt",
+    "visRulesFilePath": "./config/rules/visrules-update.json",
     "endPoint": "/discovery",
     "id": "e5182adf-2666-44da-b3ce-40beb31ae188",
     "autoStart": true,
