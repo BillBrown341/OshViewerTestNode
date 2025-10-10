@@ -1,18 +1,12 @@
-import aQute.bnd.gradle.Index
-
-buildscript {
-    dependencies {
-        classpath "biz.aQute.bnd:biz.aQute.bnd.gradle:6.1.0"
-    }
-}
-
-// Necessary to conduct local scans with Sonarqube
 plugins {
+    id "biz.aQute.bnd" version "6.1.0" apply false
     id "org.sonarqube" version "4.2.1.3168"
 }
 
 apply from: gradle.oshCoreDir + '/common.gradle'
-description = ''
+apply from: gradle.oshCoreDir + '/release.gradle'
+version = oshCoreVersion
+description = 'OSH Node'
 
 allprojects {
     version = oshCoreVersion
@@ -46,15 +40,80 @@ dependencies {
     // Add all subprojects as dependencies using the following syntax
     // implementation project(':subproject-name")
 
-    implementation project(":sensorhub-service-discovery")
+    // From *-ADDONS
+    implementation project(':sensorhub-comm-kafka')
+    implementation project(':sensorhub-comm-mavsdk')
+    implementation project(':sensorhub-comm-mqtt')
+    implementation project(':sensorhub-comm-tcp-server')
+    implementation project(':sensorhub-comm-udp2')
+    implementation project(':sensorhub-driver-anpviz')
+    implementation project(':sensorhub-driver-dahua')
+    implementation project(':sensorhub-driver-datafeed')
+    implementation project(':sensorhub-driver-fakegps')
+    implementation project(':sensorhub-driver-fakeweather')
+    implementation project(':sensorhub-driver-ffmpeg')
+    implementation project(':sensorhub-driver-f20')
+    implementation project(':sensorhub-driver-mavlink')
+    implementation project(':sensorhub-driver-misb-uas')
+// Onvif is pulling in Jetty 12 as a transitive dependency which causes issues when attempting to launch
+// OSH as core is using Jetty 9
+//    implementation project(':sensorhub-driver-onvif')
+    implementation project(':sensorhub-driver-replay')
+    implementation project(':sensorhub-driver-rtpcam')
+    implementation project(':sensorhub-driver-trupulse')
+    implementation project(':sensorhub-driver-v4l')
+    implementation project(':sensorhub-driver-videocam')
+    implementation project(':sensorhub-parser-csv')
+    implementation project(':sensorhub-parser-json')
+    implementation project(':sensorhub-parser-protobuf')
+    implementation project(':sensorhub-parser-utils')
+    implementation project(':sensorhub-parser-xml')
+    implementation project(':sensorhub-process-ffmpeg')
+    implementation project(':sensorhub-process-geoloc')
+    implementation project(':sensorhub-process-vecmath')
+    implementation project(':sensorhub-security-oauth')
+    implementation project(':sensorhub-service-consys-mqtt')
+    implementation project(':sensorhub-service-discovery')
+//    implementation project(':sensorhub-service-mfapi')
+    implementation project(':sensorhub-service-mqtt-hivemq')
+    implementation project(':sensorhub-service-schema-writer')
+    implementation project(':sensorhub-service-sensorthings')
+    implementation project(':sensorhub-service-video')
+    implementation project(':sensorhub-service-video-player')
+    implementation project(':sensorhub-service-video-player-proxy')
+    implementation project(':sensorhub-ui-datafeed')
 
-}
+    // Override some versions to address vulnerabilities
+//    project(':sensorhub-driver-onvif').dependencies {
+//
+//        embeddedImpl 'org.apache.commons:commons-lang3:3.18.0'
+//    }
 
-// create one configuration for each distribution
-configurations {
-    rel
-    dev
-    stable
+    project(':sensorhub-security-oauth').dependencies {
+
+        embeddedImpl 'commons-codec:commons-codec:1.15'
+    }
+
+    project(':sensorhub-service-mqtt-hivemq').dependencies {
+
+        embeddedImpl 'commons-io:commons-io:2.14.0'
+        embeddedImpl 'io.netty:netty-codec-http:4.1.121.Final'
+        embeddedImpl 'io.netty:netty-handler:4.1.121.Final'
+        embeddedImpl 'org.apache.commons:commons-lang3:3.18.0'
+        embeddedImpl 'org.apache.commons:commons-compress:1.26.0'
+        embeddedImpl 'org.bouncycastle:bcpkix-jdk18on:1.81'
+        embeddedImpl 'org.bouncycastle:bcprov-jdk18on:1.81'
+    }
+
+    project(':sensorhub-service-sensorthings').dependencies {
+
+        embeddedImpl 'org.apache.commons:commons-lang3:3.18.0'
+        embeddedImpl 'commons-codec:commons-codec:1.15'
+        embeddedImpl 'com.fasterxml.jackson.core:jackson-core:2.15.0'
+        embeddedImpl 'com.fasterxml.jackson.core:jackson-databind:2.13.4.2'
+        embeddedImpl 'org.eclipse.paho:org.eclipse.paho.client.mqttv3:1.2.5'
+        embeddedImpl 'com.google.guava:guava:32.0.1-jre'
+    }
 }
 
 distributions {
@@ -71,7 +130,7 @@ distributions {
             }
             from 'README.md'
             into('web') {
-                from 'web'
+                from 'web/dist'
             }
             into('lib') {
                 from project.configurations.runtimeClasspath
@@ -88,8 +147,6 @@ distributions {
         }
     }
 }
-
-apply from: gradle.oshCoreDir + '/release.gradle'
 
 tasks.register("harvestBundles", Copy) {
     group = 'osgiBundles'
@@ -108,6 +165,7 @@ tasks.register("harvestBundles", Copy) {
 
 tasks.register("genOSGiIndex", Index) {
     group = 'osgiBundles'
+    dependsOn harvestBundles
     destinationDirectory = file(layout.buildDirectory.dir("bundles"))
     gzip = false
     bundles = fileTree(destinationDirectory) {
@@ -118,14 +176,12 @@ tasks.register("genOSGiIndex", Index) {
 
 tasks.register("bundlesDistZip", Zip) {
     group = 'osgiBundles'
+    dependsOn genOSGiIndex
     destinationDirectory = file(layout.buildDirectory.dir("distributions"))
     from layout.buildDirectory.dir("bundles").get().asFile
     archiveFileName = "osgi-bundles-${project.version}.zip"
     include '*'
 }
-
-genOSGiIndex.dependsOn(harvestBundles)
-bundlesDistZip.dependsOn(genOSGiIndex)
 
 tasks.register("cleanReadmes") {
     group = 'readmes'
@@ -151,7 +207,7 @@ tasks.register("cleanReadmes") {
 
                     def numFiles = new File(packageDir).listFiles().length
 
-                    def deleted = readme.delete();
+                    def deleted = readme.delete()
 
                     if (deleted) {
 
@@ -278,5 +334,89 @@ tasks.register("copyReadmes") {
     }
 }
 
-build.dependsOn copyReadmes
-clean.dependsOn cleanReadmes
+processResources {
+    dependsOn(copyReadmes)
+}
+
+import aQute.bnd.gradle.Index
+import org.apache.tools.ant.taskdefs.condition.Os
+
+tasks.register("npmInstall", Exec) {
+    group = "web"
+
+    if (Os.isFamily(Os.FAMILY_WINDOWS)) {
+
+        workingDir "./web"
+        commandLine 'cmd',
+                '/c',
+                'npm install'
+
+    } else if (Os.isFamily(Os.FAMILY_MAC)) {
+
+        workingDir "./web"
+        commandLine 'sh',
+                '-c',
+                'npm install'
+
+    } else {
+
+        workingDir "./web"
+        commandLine 'sh',
+                '-c',
+                "npm install"
+    }
+}
+
+tasks.register("clientBuild", Exec) {
+    group = "web"
+    dependsOn npmInstall
+
+    if (Os.isFamily(Os.FAMILY_WINDOWS)) {
+
+        workingDir "./web"
+        commandLine 'cmd',
+                '/c',
+                'npm run build'
+
+    } else if (Os.isFamily(Os.FAMILY_MAC)) {
+
+        workingDir "./web"
+        commandLine 'sh',
+                '-c',
+                'npm run build'
+
+    } else {
+
+        workingDir "./web"
+        commandLine 'sh',
+                '-c',
+                'npm run build'
+    }
+}
+
+tasks.register("clientTest", Exec) {
+    group = "web"
+    dependsOn npmInstall
+
+    if (Os.isFamily(Os.FAMILY_WINDOWS)) {
+
+        workingDir "./web"
+        commandLine 'cmd',
+                '/c',
+                'npm run dev'
+
+    } else if (Os.isFamily(Os.FAMILY_MAC)) {
+
+        workingDir "./web"
+        commandLine 'sh',
+                '-c',
+                'npm run dev'
+
+    } else {
+
+        workingDir "./web"
+        commandLine 'sh',
+                '-c',
+                'npm run dev'
+    }
+}
