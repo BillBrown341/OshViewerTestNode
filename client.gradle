@@ -1,0 +1,70 @@
+import org.apache.tools.ant.taskdefs.condition.Os
+
+tasks.register("npmInstall", Exec) {
+    group = "webClient"
+    String command = 'npm install'
+    if (Os.isFamily(Os.FAMILY_WINDOWS)) {
+        workingDir "./web"
+        commandLine 'cmd',
+                '/c',
+                command
+    } else if (Os.isFamily(Os.FAMILY_MAC)) {
+        workingDir "./web"
+        commandLine 'sh',
+                '-c',
+                command
+    } else {
+        workingDir "./web"
+        commandLine 'sh',
+                '-c',
+                command
+    }
+}
+
+tasks.register("clientBuild", Exec) {
+    group = "webClient"
+    dependsOn npmInstall
+    String command = 'npm run build'
+    if (Os.isFamily(Os.FAMILY_WINDOWS)) {
+        workingDir "./web"
+        commandLine 'cmd',
+                '/c',
+                command
+    } else if (Os.isFamily(Os.FAMILY_MAC)) {
+        workingDir "./web"
+        commandLine 'sh',
+                '-c',
+                command
+    } else {
+        workingDir "./web"
+        commandLine 'sh',
+                '-c',
+                command
+    }
+}
+
+tasks.register("clientTest", Exec) {
+    group = "webClient"
+    dependsOn npmInstall
+    String command = 'npm run dev'
+    if (Os.isFamily(Os.FAMILY_WINDOWS)) {
+        workingDir "./web"
+        commandLine 'cmd',
+                '/c',
+                command
+    } else if (Os.isFamily(Os.FAMILY_MAC)) {
+        workingDir "./web"
+        commandLine 'sh',
+                '-c',
+                command
+    } else {
+        workingDir "./web"
+        commandLine 'sh',
+                '-c',
+                command
+    }
+}
+
+tasks.register('clientClean') {
+    delete 'web/dist'
+}

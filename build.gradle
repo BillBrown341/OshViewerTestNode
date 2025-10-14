@@ -3,8 +3,14 @@ plugins {
     id "org.sonarqube" version "4.2.1.3168"
 }
 
+import aQute.bnd.gradle.Index
+import org.apache.tools.ant.taskdefs.condition.Os
+
 apply from: gradle.oshCoreDir + '/common.gradle'
 apply from: gradle.oshCoreDir + '/release.gradle'
+apply from: 'client.gradle'
+apply from: 'readmes.gradle'
+
 version = oshCoreVersion
 description = 'OSH Node'
 
@@ -120,15 +126,16 @@ distributions {
     main {
         distributionBaseName = 'osh-node'
         contents {
-            from 'dist/main/scripts'
+            from 'README.md'
+            from 'dist/main'
+            from 'dist/common/scripts'
             into('config') {
-                from 'dist/main/config'
-                from 'dist/main/keystores/osh-keystore.p12'
+                from 'dist/common/config'
+                from 'dist/common/keystores/osh-keystore.p12'
                 into('trusted_certs') {
-                    from 'dist/main/trusted_certificates'
+                    from 'dist/common/trusted_certificates'
                 }
             }
-            from 'README.md'
             into('web') {
                 from 'web/dist'
             }
@@ -146,10 +153,92 @@ distributions {
             }
         }
     }
+
+    osgi {
+        distributionBaseName = 'osh-node-osgi'
+        contents {
+            from 'README.md'
+            from 'dist/osgi'
+            from 'dist/common/scripts'
+            into('config') {
+                from 'dist/common/config'
+                from 'dist/common/keystores/osh-keystore.p12'
+                into('trusted_certs') {
+                    from 'dist/common/trusted_certificates'
+                }
+            }
+            into('web') {
+                from 'web/dist'
+            }
+            into('lib') {
+                from 'include/osh-core/build/distributions/osh-core-osgi-2.0-beta2/lib'
+            }
+            into('bundles') {
+                from 'include/osh-core/build/distributions/osh-core-osgi-2.0-beta2/bundles'
+                from {
+                    project.subprojects.collect {
+                        p -> p.osgi.outputs
+                    }
+                }
+            }
+            subprojects.each { p ->
+                into('config/sensorML') {
+                    from("${p.projectDir}/sensorML")
+                }
+                into('config/rules') {
+                    from("${p.projectDir}/rules")
+                    from("${p.projectDir}/visualizations")
+                }
+            }
+        }
+    }
+}
+
+tasks.register("cleanCore", Exec) {
+    group = 'coreOsgi'
+    String command = 'gradlew :osh-core:clean'
+    if (Os.isFamily(Os.FAMILY_WINDOWS)) {
+        workingDir "."
+        commandLine 'cmd',
+                '/c',
+                command
+
+    } else {
+        workingDir "."
+        commandLine 'sh',
+                '-c',
+                command
+    }
+}
+
+tasks.register("buildCore", Exec) {
+    group = 'coreOsgi'
+//    String command = 'gradlew :osh-core:build -x distZip'
+    String command = 'gradlew :osh-core:build'
+    if (Os.isFamily(Os.FAMILY_WINDOWS)) {
+        workingDir "."
+        commandLine 'cmd',
+                '/c',
+                command
+    } else {
+        workingDir "."
+        commandLine 'sh',
+                '-c',
+                command
+    }
+}
+
+tasks.register('extractCore', Copy) {
+    group = 'coreOsgi'
+    dependsOn osgiDistZip
+    File outputDir = file("include/osh-core/build/distributions")
+    File zipFile = file("include/osh-core/build/distributions/osh-core-osgi-2.0-beta2.zip")
+    from zipTree(zipFile)
+    into outputDir
 }
 
 tasks.register("harvestBundles", Copy) {
-    group = 'osgiBundles'
+    group = 'osgiBundlesRepo'
     description = 'Collects OSGi bundle outputs from all subprojects'
     destinationDir = layout.buildDirectory.dir("bundles").get().asFile
 
@@ -164,7 +253,7 @@ tasks.register("harvestBundles", Copy) {
 }
 
 tasks.register("genOSGiIndex", Index) {
-    group = 'osgiBundles'
+    group = 'osgiBundlesRepo'
     dependsOn harvestBundles
     destinationDirectory = file(layout.buildDirectory.dir("bundles"))
     gzip = false
@@ -175,7 +264,7 @@ tasks.register("genOSGiIndex", Index) {
 }
 
 tasks.register("bundlesDistZip", Zip) {
-    group = 'osgiBundles'
+    group = 'osgiBundlesRepo'
     dependsOn genOSGiIndex
     destinationDirectory = file(layout.buildDirectory.dir("distributions"))
     from layout.buildDirectory.dir("bundles").get().asFile
@@ -183,240 +272,11 @@ tasks.register("bundlesDistZip", Zip) {
     include '*'
 }
 
-tasks.register("cleanReadmes") {
-    group = 'readmes'
-    description = 'Deletes README.md files from all subprojects'
-    dependsOn detectConfigPackages
+build.dependsOn(buildCore)
+build.dependsOn(extractCore)
 
-    doLast {
-        subprojects.each { subproj ->
-            def configPkg = configPackageMap[subproj.name] ?: "unknown"
-            if (!configPkg.equalsIgnoreCase("unknown")) {
+clean.dependsOn(clientClean)
+clean.dependsOn(cleanCore)
 
-                def packageDir = "${subproj.projectDir}/src/main/resources/${configPkg.replace('.', '/')}"
-
-                def readme = new File(packageDir, "README.md")
-
-                if (!readme.exists()) {
-
-                    println "📭 ${subproj.name}: No README.md found"
-
-                    return
-
-                } else {
-
-                    def numFiles = new File(packageDir).listFiles().length
-
-                    def deleted = readme.delete()
-
-                    if (deleted) {
-
-                        println "🗑️ ${subproj.name}: Deleted README.md (config package: ${subproj.name} @ ${packageDir})"
-
-                        if (numFiles <= 1) {
-
-                            new File("${subproj.projectDir}/src/main/resources/${configPkg.substring(0, configPkg.indexOf('.'))}").deleteDir()
-                        }
-
-                    } else {
-
-                        println "❌ ${subproj.name}: Failed to delete README.md"
-                    }
-                }
-            }
-        }
-    }
-}
-
-ext.configPackageMap = [:] // subproject.name → config class package
-
-tasks.register("detectConfigPackages") {
-    group = 'analysis'
-    description = 'Detects config class package for each subproject by analyzing getModuleConfigClass() in JarModuleProvider subclasses'
-
-    doFirst {
-        subprojects.each { subproj ->
-            def javaDir = new File(subproj.projectDir, "src/main/java")
-            if (!javaDir.exists()) {
-                println "⏭️ ${subproj.name}: No src/main/java directory"
-                return
-            }
-
-            def providerFile = null
-            def configClassName = null
-
-            // Step 1: Find class that extends JarModuleProvider
-            fileTree(javaDir).matching { include '**/*.java' }.each { file ->
-                def lines = file.readLines()
-                lines.each { line ->
-                    def match = line =~ /\bclass\s+(\w+)\s*(?:<[^>]+>)?\s+extends\s+JarModuleProvider\b/
-                    if (match.find()) {
-                        providerFile = file
-                        return
-                    }
-                }
-                if (providerFile) return
-            }
-
-            if (!providerFile) {
-                println "⚠️ ${subproj.name}: No JarModuleProvider subclass found"
-                return
-            }
-
-            // Step 2: Extract config class from getModuleConfigClass()
-            def methodMatch = providerFile.text =~ /getModuleConfigClass\s*\(\s*\)\s*\{[^}]*?return\s+([a-zA-Z0-9_$.]+)\.class/
-            if (methodMatch.find()) {
-                configClassName = methodMatch[0][1]
-            } else {
-                println "❌ ${subproj.name}: getModuleConfigClass() not found or malformed in ${providerFile.name}"
-                return
-            }
-
-            // Step 3: Find config class file
-            def configFile = fileTree(javaDir).matching {
-                include "**/${configClassName.replace('.', '/')}.java"
-            }.find()
-
-            if (!configFile) {
-                println "❌ ${subproj.name}: Config class ${configClassName} not found"
-                return
-            }
-
-            // Step 4: Extract package from config class
-            def pkgLine = configFile.readLines().find { it.trim().startsWith("package ") }
-            def pkgMatch = pkgLine =~ /package\s+([a-zA-Z0-9_.]+);/
-            if (pkgMatch) {
-                def configPackage = pkgMatch[0][1]
-                configPackageMap[subproj.name] = configPackage
-                println "📦 ${subproj.name}: Config class → ${configClassName}, Package → ${configPackage}"
-            } else {
-                println "⚠️ ${subproj.name}: Package declaration not found in ${configClassName}"
-            }
-        }
-    }
-}
-
-tasks.register("copyReadmes") {
-    group = 'readmes'
-    description = 'Copies README.md from subproject root to config package resources directory'
-
-    dependsOn tasks.named("detectConfigPackages")
-
-    doLast {
-        subprojects.each { subproj ->
-            def configPackage = configPackageMap[subproj.name]
-            if (!configPackage) {
-                println "⏭️ ${subproj.name}: No config package detected"
-                return
-            }
-
-            def readmeFile = new File(subproj.projectDir, "README.md")
-            if (!readmeFile.exists()) {
-                println "⚠️ ${subproj.name}: README.md not found"
-                return
-            }
-
-            def resourceDir = new File(subproj.projectDir, "src/main/resources/${configPackage.replace('.', '/')}")
-            if (!resourceDir.exists()) {
-                resourceDir.mkdirs()
-                println "📁 ${subproj.name}: Created resource directory ${resourceDir}"
-            }
-
-            def destFile = new File(resourceDir, "README.md")
-            readmeFile.withInputStream { input ->
-                destFile.withOutputStream { output ->
-                    output << input
-                }
-            }
-
-            println "✅ ${subproj.name}: Copied README.md to ${destFile}"
-        }
-    }
-}
-
-processResources {
-    dependsOn(copyReadmes)
-}
-
-import aQute.bnd.gradle.Index
-import org.apache.tools.ant.taskdefs.condition.Os
-
-tasks.register("npmInstall", Exec) {
-    group = "web"
-
-    if (Os.isFamily(Os.FAMILY_WINDOWS)) {
-
-        workingDir "./web"
-        commandLine 'cmd',
-                '/c',
-                'npm install'
-
-    } else if (Os.isFamily(Os.FAMILY_MAC)) {
-
-        workingDir "./web"
-        commandLine 'sh',
-                '-c',
-                'npm install'
-
-    } else {
-
-        workingDir "./web"
-        commandLine 'sh',
-                '-c',
-                "npm install"
-    }
-}
-
-tasks.register("clientBuild", Exec) {
-    group = "web"
-    dependsOn npmInstall
-
-    if (Os.isFamily(Os.FAMILY_WINDOWS)) {
-
-        workingDir "./web"
-        commandLine 'cmd',
-                '/c',
-                'npm run build'
-
-    } else if (Os.isFamily(Os.FAMILY_MAC)) {
-
-        workingDir "./web"
-        commandLine 'sh',
-                '-c',
-                'npm run build'
-
-    } else {
-
-        workingDir "./web"
-        commandLine 'sh',
-                '-c',
-                'npm run build'
-    }
-}
-
-tasks.register("clientTest", Exec) {
-    group = "web"
-    dependsOn npmInstall
-
-    if (Os.isFamily(Os.FAMILY_WINDOWS)) {
-
-        workingDir "./web"
-        commandLine 'cmd',
-                '/c',
-                'npm run dev'
-
-    } else if (Os.isFamily(Os.FAMILY_MAC)) {
-
-        workingDir "./web"
-        commandLine 'sh',
-                '-c',
-                'npm run dev'
-
-    } else {
-
-        workingDir "./web"
-        commandLine 'sh',
-                '-c',
-                'npm run dev'
-    }
-}
+distZip.dependsOn(clientBuild)
+osgiDistZip.dependsOn(clientBuild)
