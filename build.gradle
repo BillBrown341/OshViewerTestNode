@@ -275,6 +275,7 @@ tasks.register("bundlesDistZip", Zip) {
 build.dependsOn(buildCore)
 build.dependsOn(extractCore)
 
+clean.dependsOn(cleanReadmes)
 clean.dependsOn(clientClean)
 clean.dependsOn(cleanCore)
 
