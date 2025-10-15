@@ -137,7 +137,7 @@ distributions {
                 }
             }
             into('web') {
-                from 'web/dist'
+                from 'build/web'
             }
             into('lib') {
                 from project.configurations.runtimeClasspath
@@ -168,7 +168,7 @@ distributions {
                 }
             }
             into('web') {
-                from 'web/dist'
+                from 'build/web'
             }
             into('lib') {
                 from 'include/osh-core/build/distributions/osh-core-osgi-2.0-beta2/lib'
@@ -213,24 +213,25 @@ tasks.register("cleanCore", Exec) {
 
 tasks.register("buildCore", Exec) {
     group = 'coreOsgi'
-//    String command = 'gradlew :osh-core:build -x distZip'
     String command = 'gradlew :osh-core:build'
-    if (Os.isFamily(Os.FAMILY_WINDOWS)) {
-        workingDir "."
-        commandLine 'cmd',
-                '/c',
-                command
-    } else {
-        workingDir "."
-        commandLine 'sh',
-                '-c',
-                command
+    doFirst {
+        if (Os.isFamily(Os.FAMILY_WINDOWS)) {
+            workingDir "."
+            commandLine 'cmd',
+                    '/c',
+                    command
+        } else {
+            workingDir "."
+            commandLine 'sh',
+                    '-c',
+                    command
+        }
     }
 }
 
 tasks.register('extractCore', Copy) {
     group = 'coreOsgi'
-    dependsOn osgiDistZip
+    dependsOn buildCore
     File outputDir = file("include/osh-core/build/distributions")
     File zipFile = file("include/osh-core/build/distributions/osh-core-osgi-2.0-beta2.zip")
     from zipTree(zipFile)
@@ -272,12 +273,9 @@ tasks.register("bundlesDistZip", Zip) {
     include '*'
 }
 
-build.dependsOn(buildCore)
-build.dependsOn(extractCore)
+distZip.dependsOn(copyClient)
+osgiDistZip.dependsOn(extractCore, copyClient)
+jar.dependsOn(copyReadmes)
+assemble.dependsOn(bundlesDistZip)
 
-clean.dependsOn(cleanReadmes)
-clean.dependsOn(clientClean)
-clean.dependsOn(cleanCore)
-
-distZip.dependsOn(clientBuild)
-osgiDistZip.dependsOn(clientBuild)
+clean.dependsOn(cleanClient, cleanCore, cleanReadmes)
