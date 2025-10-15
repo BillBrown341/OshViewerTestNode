@@ -47,29 +47,27 @@ Switches are not mutually exclusive and can be chained in a build command. Examp
 
 - **``` ./gradlew build -x test -x [TASK_NAME]```**
 
-### Building both ```Classic``` & ```OSGi``` Deployment Packages
+### Building both ```Classic``` & ```OSGi```  & ```OSGi Bundles``` Deployment Packages
 
 - **``` ./gradlew build```**
 
 Currently, the OSGi build will build all enabled modules for OSH through ```settings.gradle``` and include them in the
-OSGi distribution zip file.
+OSGi distribution zip file.  It will also collect all bundles into a separate bundles ZIP file for deployment to an
+existing bundle repository.
 
-The resulting builds will be contained in ```./build/distributions/``` as ```osh-node-[VERSION].zip``` &
-```osh-node-osgi-[VERSION].zip``` where ```[VERSION]``` represents the version number as given in the project's
-```build.gradle```
-
-#### Build ```OSGi``` Bundles Package
-
-- **``` ./gradlew bundlesDistZip```**
-
-The resulting build will be contained in ```/build/distributions/osgi-bundles-*.*.*.zip``` where ```*.*.*``` represents
-the version number as given in the project's ```build.gradle```
+The resulting builds will be contained in ```./build/distributions/``` as 
+```
+    osh-node-[VERSION].zip
+    osh-node-osgi-[VERSION].zip
+    osgi-bundles-[VERSION].zip
+```    
+where ```[VERSION]``` represents the version number as given in the project's ```build.gradle```
 
 ---
 
 ## Node Deployment
 
-Deploying is as simple as copying the Zip archive of the ```classic``` build or the osh-core Zip archive of the
+Deploying is as simple as copying the Zip archive of the ```classic``` build or the Zip archive of the
 ```OSGi``` build to the target destination and extracting the contents. You can then run ```./launch.sh``` in Linux or
 ```.\launch.bat``` in Windows environment to startup OpenSensorHub.
 
@@ -80,7 +78,8 @@ A simple example to follow for setting up a web server is
 available [here](https://ubuntu.com/tutorials/install-and-configure-apache#1-overview).
 
 To deploy the bundles, copy over the ```osgi-bundles-*.*.*.zip``` and extract into target directory.
-Edit the OpenSensorHub node's config.json to point to the webserver's ```bundle index.xml```
+Edit the OpenSensorHub node's config.json to point to the webserver's bundle directory where the ```index.xml``` 
+can be found:
 
 ```
 "bundleRepoUrls": [
