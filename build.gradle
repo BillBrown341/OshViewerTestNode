@@ -196,7 +196,7 @@ distributions {
 
 tasks.register("cleanCore", Exec) {
     group = 'coreOsgi'
-    String command = 'gradlew :osh-core:clean'
+    String command = './gradlew :osh-core:clean'
     if (Os.isFamily(Os.FAMILY_WINDOWS)) {
         workingDir "."
         commandLine 'cmd',
@@ -213,7 +213,7 @@ tasks.register("cleanCore", Exec) {
 
 tasks.register("buildCore", Exec) {
     group = 'coreOsgi'
-    String command = 'gradlew :osh-core:build'
+    String command = './gradlew :osh-core:build'
     doFirst {
         if (Os.isFamily(Os.FAMILY_WINDOWS)) {
             workingDir "."
