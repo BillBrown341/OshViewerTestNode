@@ -1,6 +1,5 @@
 plugins {
     id "biz.aQute.bnd" version "6.1.0" apply false
-    id "org.sonarqube" version "4.2.1.3168"
 }
 
 import aQute.bnd.gradle.Index
@@ -196,15 +195,16 @@ distributions {
 
 tasks.register("cleanCore", Exec) {
     group = 'coreOsgi'
-    String command = './gradlew :osh-core:clean'
     if (Os.isFamily(Os.FAMILY_WINDOWS)) {
         workingDir "."
+        String command = '.\\gradlew :osh-core:clean'
         commandLine 'cmd',
                 '/c',
                 command
 
     } else {
         workingDir "."
+        String command = './gradlew :osh-core:clean'
         commandLine 'sh',
                 '-c',
                 command
@@ -213,15 +213,16 @@ tasks.register("cleanCore", Exec) {
 
 tasks.register("buildCore", Exec) {
     group = 'coreOsgi'
-    String command = './gradlew :osh-core:build'
     doFirst {
         if (Os.isFamily(Os.FAMILY_WINDOWS)) {
             workingDir "."
+            String command = '.\\gradlew :osh-core:build'
             commandLine 'cmd',
                     '/c',
                     command
         } else {
             workingDir "."
+            String command = './gradlew :osh-core:build'
             commandLine 'sh',
                     '-c',
                     command
