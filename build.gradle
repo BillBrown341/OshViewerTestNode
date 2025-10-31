@@ -1,18 +1,17 @@
-import aQute.bnd.gradle.Index
-
-buildscript {
-    dependencies {
-        classpath "biz.aQute.bnd:biz.aQute.bnd.gradle:6.1.0"
-    }
-}
-
-// Necessary to conduct local scans with Sonarqube
 plugins {
-    id "org.sonarqube" version "4.2.1.3168"
+    id "biz.aQute.bnd" version "6.1.0" apply false
 }
+
+import aQute.bnd.gradle.Index
+import org.apache.tools.ant.taskdefs.condition.Os
 
 apply from: gradle.oshCoreDir + '/common.gradle'
-description = ''
+apply from: gradle.oshCoreDir + '/release.gradle'
+apply from: 'client.gradle'
+apply from: 'readmes.gradle'
+
+version = oshCoreVersion
+description = 'OSH Node'
 
 allprojects {
     version = oshCoreVersion
@@ -46,32 +45,98 @@ dependencies {
     // Add all subprojects as dependencies using the following syntax
     // implementation project(':subproject-name")
 
-    implementation project(":sensorhub-service-discovery")
+    // From *-ADDONS
+    implementation project(':sensorhub-comm-kafka')
+    implementation project(':sensorhub-comm-mavsdk')
+    implementation project(':sensorhub-comm-mqtt')
+    implementation project(':sensorhub-comm-tcp-server')
+    implementation project(':sensorhub-comm-udp2')
+    implementation project(':sensorhub-driver-anpviz')
+    implementation project(':sensorhub-driver-dahua')
+    implementation project(':sensorhub-driver-datafeed')
+    implementation project(':sensorhub-driver-fakegps')
+    implementation project(':sensorhub-driver-fakeweather')
+    implementation project(':sensorhub-driver-ffmpeg')
+    implementation project(':sensorhub-driver-f20')
+    implementation project(':sensorhub-driver-mavlink')
+    implementation project(':sensorhub-driver-misb-uas')
+// Onvif is pulling in Jetty 12 as a transitive dependency which causes issues when attempting to launch
+// OSH as core is using Jetty 9
+//    implementation project(':sensorhub-driver-onvif')
+    implementation project(':sensorhub-driver-replay')
+    implementation project(':sensorhub-driver-rtpcam')
+    implementation project(':sensorhub-driver-trupulse')
+    implementation project(':sensorhub-driver-v4l')
+    implementation project(':sensorhub-driver-videocam')
+    implementation project(':sensorhub-parser-csv')
+    implementation project(':sensorhub-parser-json')
+    implementation project(':sensorhub-parser-protobuf')
+    implementation project(':sensorhub-parser-utils')
+    implementation project(':sensorhub-parser-xml')
+    implementation project(':sensorhub-process-ffmpeg')
+    implementation project(':sensorhub-process-geoloc')
+    implementation project(':sensorhub-process-vecmath')
+    implementation project(':sensorhub-security-oauth')
+    implementation project(':sensorhub-service-consys-mqtt')
+    implementation project(':sensorhub-service-discovery')
+//    implementation project(':sensorhub-service-mfapi')
+    implementation project(':sensorhub-service-mqtt-hivemq')
+    implementation project(':sensorhub-service-schema-writer')
+    implementation project(':sensorhub-service-sensorthings')
+    implementation project(':sensorhub-service-video')
+    implementation project(':sensorhub-service-video-player')
+    implementation project(':sensorhub-service-video-player-proxy')
+    implementation project(':sensorhub-ui-datafeed')
 
-}
+    // Override some versions to address vulnerabilities
+//    project(':sensorhub-driver-onvif').dependencies {
+//
+//        embeddedImpl 'org.apache.commons:commons-lang3:3.18.0'
+//    }
 
-// create one configuration for each distribution
-configurations {
-    rel
-    dev
-    stable
+    project(':sensorhub-security-oauth').dependencies {
+
+        embeddedImpl 'commons-codec:commons-codec:1.15'
+    }
+
+    project(':sensorhub-service-mqtt-hivemq').dependencies {
+
+        embeddedImpl 'commons-io:commons-io:2.14.0'
+        embeddedImpl 'io.netty:netty-codec-http:4.1.121.Final'
+        embeddedImpl 'io.netty:netty-handler:4.1.121.Final'
+        embeddedImpl 'org.apache.commons:commons-lang3:3.18.0'
+        embeddedImpl 'org.apache.commons:commons-compress:1.26.0'
+        embeddedImpl 'org.bouncycastle:bcpkix-jdk18on:1.81'
+        embeddedImpl 'org.bouncycastle:bcprov-jdk18on:1.81'
+    }
+
+    project(':sensorhub-service-sensorthings').dependencies {
+
+        embeddedImpl 'org.apache.commons:commons-lang3:3.18.0'
+        embeddedImpl 'commons-codec:commons-codec:1.15'
+        embeddedImpl 'com.fasterxml.jackson.core:jackson-core:2.15.0'
+        embeddedImpl 'com.fasterxml.jackson.core:jackson-databind:2.13.4.2'
+        embeddedImpl 'org.eclipse.paho:org.eclipse.paho.client.mqttv3:1.2.5'
+        embeddedImpl 'com.google.guava:guava:32.0.1-jre'
+    }
 }
 
 distributions {
     main {
         distributionBaseName = 'osh-node'
         contents {
-            from 'dist/main/scripts'
+            from 'README.md'
+            from 'dist/main'
+            from 'dist/common/scripts'
             into('config') {
-                from 'dist/main/config'
-                from 'dist/main/keystores/osh-keystore.p12'
+                from 'dist/common/config'
+                from 'dist/common/keystores/osh-keystore.p12'
                 into('trusted_certs') {
-                    from 'dist/main/trusted_certificates'
+                    from 'dist/common/trusted_certificates'
                 }
             }
-            from 'README.md'
             into('web') {
-                from 'web'
+                from 'build/web'
             }
             into('lib') {
                 from project.configurations.runtimeClasspath
@@ -87,12 +152,95 @@ distributions {
             }
         }
     }
+
+    osgi {
+        distributionBaseName = 'osh-node-osgi'
+        contents {
+            from 'README.md'
+            from 'dist/osgi'
+            from 'dist/common/scripts'
+            into('config') {
+                from 'dist/common/config'
+                from 'dist/common/keystores/osh-keystore.p12'
+                into('trusted_certs') {
+                    from 'dist/common/trusted_certificates'
+                }
+            }
+            into('web') {
+                from 'build/web'
+            }
+            into('lib') {
+                from 'include/osh-core/build/distributions/osh-core-osgi-2.0-beta2/lib'
+            }
+            into('bundles') {
+                from 'include/osh-core/build/distributions/osh-core-osgi-2.0-beta2/bundles'
+                from {
+                    project.subprojects.collect {
+                        p -> p.osgi.outputs
+                    }
+                }
+            }
+            subprojects.each { p ->
+                into('config/sensorML') {
+                    from("${p.projectDir}/sensorML")
+                }
+                into('config/rules') {
+                    from("${p.projectDir}/rules")
+                    from("${p.projectDir}/visualizations")
+                }
+            }
+        }
+    }
 }
 
-apply from: gradle.oshCoreDir + '/release.gradle'
+tasks.register("cleanCore", Exec) {
+    group = 'coreOsgi'
+    if (Os.isFamily(Os.FAMILY_WINDOWS)) {
+        workingDir "."
+        String command = '.\\gradlew :osh-core:clean'
+        commandLine 'cmd',
+                '/c',
+                command
+
+    } else {
+        workingDir "."
+        String command = './gradlew :osh-core:clean'
+        commandLine 'sh',
+                '-c',
+                command
+    }
+}
+
+tasks.register("buildCore", Exec) {
+    group = 'coreOsgi'
+    doFirst {
+        if (Os.isFamily(Os.FAMILY_WINDOWS)) {
+            workingDir "."
+            String command = '.\\gradlew :osh-core:build'
+            commandLine 'cmd',
+                    '/c',
+                    command
+        } else {
+            workingDir "."
+            String command = './gradlew :osh-core:build'
+            commandLine 'sh',
+                    '-c',
+                    command
+        }
+    }
+}
+
+tasks.register('extractCore', Copy) {
+    group = 'coreOsgi'
+    dependsOn buildCore
+    File outputDir = file("include/osh-core/build/distributions")
+    File zipFile = file("include/osh-core/build/distributions/osh-core-osgi-2.0-beta2.zip")
+    from zipTree(zipFile)
+    into outputDir
+}
 
 tasks.register("harvestBundles", Copy) {
-    group = 'osgiBundles'
+    group = 'osgiBundlesRepo'
     description = 'Collects OSGi bundle outputs from all subprojects'
     destinationDir = layout.buildDirectory.dir("bundles").get().asFile
 
@@ -107,7 +255,8 @@ tasks.register("harvestBundles", Copy) {
 }
 
 tasks.register("genOSGiIndex", Index) {
-    group = 'osgiBundles'
+    group = 'osgiBundlesRepo'
+    dependsOn harvestBundles
     destinationDirectory = file(layout.buildDirectory.dir("bundles"))
     gzip = false
     bundles = fileTree(destinationDirectory) {
@@ -117,166 +266,17 @@ tasks.register("genOSGiIndex", Index) {
 }
 
 tasks.register("bundlesDistZip", Zip) {
-    group = 'osgiBundles'
+    group = 'osgiBundlesRepo'
+    dependsOn genOSGiIndex
     destinationDirectory = file(layout.buildDirectory.dir("distributions"))
     from layout.buildDirectory.dir("bundles").get().asFile
     archiveFileName = "osgi-bundles-${project.version}.zip"
     include '*'
 }
 
-genOSGiIndex.dependsOn(harvestBundles)
-bundlesDistZip.dependsOn(genOSGiIndex)
+distZip.dependsOn(copyClient)
+osgiDistZip.dependsOn(extractCore, copyClient)
+jar.dependsOn(copyReadmes)
+assemble.dependsOn(bundlesDistZip)
 
-tasks.register("cleanReadmes") {
-    group = 'readmes'
-    description = 'Deletes README.md files from all subprojects'
-    dependsOn detectConfigPackages
-
-    doLast {
-        subprojects.each { subproj ->
-            def configPkg = configPackageMap[subproj.name] ?: "unknown"
-            if (!configPkg.equalsIgnoreCase("unknown")) {
-
-                def packageDir = "${subproj.projectDir}/src/main/resources/${configPkg.replace('.', '/')}"
-
-                def readme = new File(packageDir, "README.md")
-
-                if (!readme.exists()) {
-
-                    println "📭 ${subproj.name}: No README.md found"
-
-                    return
-
-                } else {
-
-                    def numFiles = new File(packageDir).listFiles().length
-
-                    def deleted = readme.delete();
-
-                    if (deleted) {
-
-                        println "🗑️ ${subproj.name}: Deleted README.md (config package: ${subproj.name} @ ${packageDir})"
-
-                        if (numFiles <= 1) {
-
-                            new File("${subproj.projectDir}/src/main/resources/${configPkg.substring(0, configPkg.indexOf('.'))}").deleteDir()
-                        }
-
-                    } else {
-
-                        println "❌ ${subproj.name}: Failed to delete README.md"
-                    }
-                }
-            }
-        }
-    }
-}
-
-ext.configPackageMap = [:] // subproject.name → config class package
-
-tasks.register("detectConfigPackages") {
-    group = 'analysis'
-    description = 'Detects config class package for each subproject by analyzing getModuleConfigClass() in JarModuleProvider subclasses'
-
-    doFirst {
-        subprojects.each { subproj ->
-            def javaDir = new File(subproj.projectDir, "src/main/java")
-            if (!javaDir.exists()) {
-                println "⏭️ ${subproj.name}: No src/main/java directory"
-                return
-            }
-
-            def providerFile = null
-            def configClassName = null
-
-            // Step 1: Find class that extends JarModuleProvider
-            fileTree(javaDir).matching { include '**/*.java' }.each { file ->
-                def lines = file.readLines()
-                lines.each { line ->
-                    def match = line =~ /\bclass\s+(\w+)\s*(?:<[^>]+>)?\s+extends\s+JarModuleProvider\b/
-                    if (match.find()) {
-                        providerFile = file
-                        return
-                    }
-                }
-                if (providerFile) return
-            }
-
-            if (!providerFile) {
-                println "⚠️ ${subproj.name}: No JarModuleProvider subclass found"
-                return
-            }
-
-            // Step 2: Extract config class from getModuleConfigClass()
-            def methodMatch = providerFile.text =~ /getModuleConfigClass\s*\(\s*\)\s*\{[^}]*?return\s+([a-zA-Z0-9_$.]+)\.class/
-            if (methodMatch.find()) {
-                configClassName = methodMatch[0][1]
-            } else {
-                println "❌ ${subproj.name}: getModuleConfigClass() not found or malformed in ${providerFile.name}"
-                return
-            }
-
-            // Step 3: Find config class file
-            def configFile = fileTree(javaDir).matching {
-                include "**/${configClassName.replace('.', '/')}.java"
-            }.find()
-
-            if (!configFile) {
-                println "❌ ${subproj.name}: Config class ${configClassName} not found"
-                return
-            }
-
-            // Step 4: Extract package from config class
-            def pkgLine = configFile.readLines().find { it.trim().startsWith("package ") }
-            def pkgMatch = pkgLine =~ /package\s+([a-zA-Z0-9_.]+);/
-            if (pkgMatch) {
-                def configPackage = pkgMatch[0][1]
-                configPackageMap[subproj.name] = configPackage
-                println "📦 ${subproj.name}: Config class → ${configClassName}, Package → ${configPackage}"
-            } else {
-                println "⚠️ ${subproj.name}: Package declaration not found in ${configClassName}"
-            }
-        }
-    }
-}
-
-tasks.register("copyReadmes") {
-    group = 'readmes'
-    description = 'Copies README.md from subproject root to config package resources directory'
-
-    dependsOn tasks.named("detectConfigPackages")
-
-    doLast {
-        subprojects.each { subproj ->
-            def configPackage = configPackageMap[subproj.name]
-            if (!configPackage) {
-                println "⏭️ ${subproj.name}: No config package detected"
-                return
-            }
-
-            def readmeFile = new File(subproj.projectDir, "README.md")
-            if (!readmeFile.exists()) {
-                println "⚠️ ${subproj.name}: README.md not found"
-                return
-            }
-
-            def resourceDir = new File(subproj.projectDir, "src/main/resources/${configPackage.replace('.', '/')}")
-            if (!resourceDir.exists()) {
-                resourceDir.mkdirs()
-                println "📁 ${subproj.name}: Created resource directory ${resourceDir}"
-            }
-
-            def destFile = new File(resourceDir, "README.md")
-            readmeFile.withInputStream { input ->
-                destFile.withOutputStream { output ->
-                    output << input
-                }
-            }
-
-            println "✅ ${subproj.name}: Copied README.md to ${destFile}"
-        }
-    }
-}
-
-build.dependsOn copyReadmes
-clean.dependsOn cleanReadmes
+clean.dependsOn(cleanClient, cleanCore, cleanReadmes)

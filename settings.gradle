@@ -7,7 +7,7 @@ gradle.ext.noCodeAddonsDir = "$rootDir/include/osh-no-code"
 includeBuild gradle.oshCoreDir
 
 // IDE Debugging SensorHub Node
-FileTree subprojects = fileTree("$rootDir/tools").include('**/build.gradle')
+FileTree subprojects = fileTree("$rootDir/tools").include('**/build.gradle') as FileTree
 subprojects.files.each { File f ->
     File projectFolder = f.parentFile
     if (projectFolder != rootDir) {
@@ -18,7 +18,7 @@ subprojects.files.each { File f ->
 }
 
 // All from botts-addons
-subprojects = fileTree("$gradle.bottsAddonsDir").include('**/build.gradle')
+subprojects = fileTree("$gradle.bottsAddonsDir").include('**/build.gradle') as FileTree
 subprojects.files.each { File f ->
     File projectFolder = f.parentFile
     if (projectFolder != rootDir) {
@@ -29,7 +29,7 @@ subprojects.files.each { File f ->
 }
 
 // All from osh-no-code
-subprojects = fileTree("$gradle.noCodeAddonsDir").include('**/build.gradle')
+subprojects = fileTree("$gradle.noCodeAddonsDir").include('**/build.gradle') as FileTree
 subprojects.files.each { File f ->
     File projectFolder = f.parentFile
     if (projectFolder != rootDir) {
@@ -41,7 +41,7 @@ subprojects.files.each { File f ->
 
 // OSH Addons by categories
 
-subprojects = fileTree("$gradle.oshAddonsDir/comm").include('**/build.gradle')
+subprojects = fileTree("$gradle.oshAddonsDir/comm").include('**/build.gradle') as FileTree
 subprojects.files.each { File f ->
     File projectFolder = f.parentFile
     if (projectFolder != rootDir) {
@@ -51,7 +51,19 @@ subprojects.files.each { File f ->
     }
 }
 
-subprojects = fileTree("$gradle.oshAddonsDir/persistence").include('**/build.gradle')
+subprojects = fileTree("$gradle.oshAddonsDir/persistence").include('**/build.gradle') as FileTree
+subprojects.files.each { File f ->
+    File projectFolder = f.parentFile
+    if (projectFolder != rootDir
+            && !f.absolutePath.contains("postgis")
+    ) {
+        String projectName = ':' + projectFolder.name
+        include projectName
+        project(projectName).projectDir = projectFolder
+    }
+}
+
+subprojects = fileTree("$gradle.oshAddonsDir/processing").include('**/build.gradle') as FileTree
 subprojects.files.each { File f ->
     File projectFolder = f.parentFile
     if (projectFolder != rootDir) {
@@ -61,7 +73,7 @@ subprojects.files.each { File f ->
     }
 }
 
-subprojects = fileTree("$gradle.oshAddonsDir/processing").include('**/build.gradle')
+subprojects = fileTree("$gradle.oshAddonsDir/security").include('**/build.gradle') as FileTree
 subprojects.files.each { File f ->
     File projectFolder = f.parentFile
     if (projectFolder != rootDir) {
@@ -71,23 +83,18 @@ subprojects.files.each { File f ->
     }
 }
 
-subprojects = fileTree("$gradle.oshAddonsDir/security").include('**/build.gradle')
+subprojects = fileTree("$gradle.oshAddonsDir/sensors").include('**/build.gradle') as FileTree
 subprojects.files.each { File f ->
     File projectFolder = f.parentFile
-    if (projectFolder != rootDir) {
-        String projectName = ':' + projectFolder.name
-        include projectName
-        project(projectName).projectDir = projectFolder
-    }
-}
-
-subprojects = fileTree("$gradle.oshAddonsDir/sensors").include('**/build.gradle')
-subprojects.files.each { File f ->
-    File projectFolder = f.parentFile
-    if (projectFolder != rootDir && !f.absolutePath.contains("ros") && !f.absolutePath.contains("sensorhub-driver-isa")
-            && !f.absolutePath.contains("sensorhub-driver-usgswater") && !f.absolutePath.contains("sensorhub-storage-ndbc")
-            && !f.absolutePath.contains("sensorhub-driver-trupulse") && !f.absolutePath.contains("sensorhub-driver-bno085")
-            && !f.absolutePath.contains("sensorhub-driver-notecardGPS")) {
+    if (projectFolder != rootDir
+            && !f.absolutePath.contains("ros")
+            && !f.absolutePath.contains("sensorhub-driver-isa")
+            && !f.absolutePath.contains("sensorhub-driver-usgswater")
+            && !f.absolutePath.contains("sensorhub-storage-ndbc")
+            && !f.absolutePath.contains("sensorhub-driver-onvif")
+            && !f.absolutePath.contains("sensorhub-driver-bno085")
+            && !f.absolutePath.contains("sensorhub-driver-notecardGPS")
+    ) {
         if (projectFolder != rootDir) {
             String projectName = ':' + projectFolder.name
             include projectName
@@ -96,10 +103,12 @@ subprojects.files.each { File f ->
     }
 }
 
-subprojects = fileTree("$gradle.oshAddonsDir/services").include('**/build.gradle')
+subprojects = fileTree("$gradle.oshAddonsDir/services").include('**/build.gradle') as FileTree
 subprojects.files.each { File f ->
     File projectFolder = f.parentFile
-    if (projectFolder != rootDir && !f.absolutePath.contains("sensorhub-service-mfapi")) {
+    if (projectFolder != rootDir
+            && !f.absolutePath.contains("sensorhub-service-mfapi")
+    ) {
         if (projectFolder != rootDir) {
             String projectName = ':' + projectFolder.name
             include projectName
