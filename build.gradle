@@ -60,6 +60,7 @@ dependencies {
     implementation project(':sensorhub-driver-f20')
     implementation project(':sensorhub-driver-mavlink')
     implementation project(':sensorhub-driver-misb-uas')
+    implementation project(':sensorhub-driver-ViewerTestNode')
 // Onvif is pulling in Jetty 12 as a transitive dependency which causes issues when attempting to launch
 // OSH as core is using Jetty 9
 //    implementation project(':sensorhub-driver-onvif')
