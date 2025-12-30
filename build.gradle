@@ -88,6 +88,9 @@ dependencies {
     implementation project(':sensorhub-service-video-player')
     implementation project(':sensorhub-service-video-player-proxy')
     implementation project(':sensorhub-ui-datafeed')
+    implementation project(':sensorhub-driver-fltaware')
+    implementation project(':sensorhub-utils-aero')
+
 
     // Override some versions to address vulnerabilities
 //    project(':sensorhub-driver-onvif').dependencies {
